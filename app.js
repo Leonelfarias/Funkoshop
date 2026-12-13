@@ -43,5 +43,5 @@ app.use ("/auth", authRoutes);
 app.use(notFoundPage);
 
 app.listen (port,()=>{
-    console.log(`Servidor para Concesionarias OK en el puerto ${port}`);
+    console.log(`Servidor Funkoshop OK en el puerto ${port}`);
 })
