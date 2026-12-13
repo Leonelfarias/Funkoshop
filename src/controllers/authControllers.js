@@ -2,6 +2,7 @@ const productsModel = require("../models/productsModel");
 
 /* const { clearCache } = require("ejs"); */
 const fs = require ("fs")
+const bcrypt = require("bcryptjs");
 const usuarios = JSON.parse(fs.readFileSync('./src/data/usuarios.json', 'utf-8'));
 
 const authControllers ={
@@ -15,36 +16,24 @@ const authControllers ={
           });
           
     }, login : async (req, res) => {
-     /* const credencial = {email:"leo@gmail.com", password:"admin123"}*/
-
       const { email, password } = req.body;
-      const usuarioEncontrado = usuarios.find(u => u.email === email && u.contrasena === password);
-      console.log("usuarioEncontrado", usuarioEncontrado);
-      
-      //if (req.body.email == credencial.email && req.body.password ==credencial.password){
+      const usuarioEncontrado = usuarios.find(u => u.email === email);
+      const claveCorrecta = usuarioEncontrado && await bcrypt.compare(password || '', usuarioEncontrado.contrasena);
 
-      // Verifica las credenciales (puedes agregar lógica de autenticación más compleja aquí)
-     
-      if (usuarioEncontrado) {
-       req.session.usuario = usuarioEncontrado.email;
-       //res.send('Inicio de sesión exitoso');
-       const products = await productsModel.getAll();
-           //res.redirect("/")
-           res.render("home", {
-             view: {
-               title: "Home | Funkoshop",
-             },
-             collections: products.data,
-             enableGlide: true,
-             nombre_usuario: usuarioEncontrado.nombre
-           }); 
-       console.log("te has logueado")
-      
-      }else{
-        res.end("Usuario invalido")
-        res.status(401).send('Usuario o contraseña incorrectos');
+      if (!claveCorrecta) {
+        return res.status(401).render("auth/login", {
+          view: { title: "Login | Funkoshop" },
+          nombre_usuario: "",
+          error: "Email o contraseña incorrectos"
+        });
       }
-      
+
+      req.session.user = {
+        nombre: usuarioEncontrado.nombre,
+        email: usuarioEncontrado.email,
+        tipo: usuarioEncontrado.tipo
+      };
+      res.redirect("/");
     },
 
    
@@ -56,21 +45,31 @@ const authControllers ={
     });
     
 }, 
-    registerUser: (req, res) =>{
-      const nuevoUsuario = {
-        nombre: req.body.name,
-        apellido: req.body.lastname,
-        email: req.body.email,
-        usuario: req.body.email,
-        contraseña: req.body.password,
-        tipo: 'usuario_normal',
+    registerUser: async (req, res) =>{
+      const { name, lastname, email, password, repassword } = req.body;
+      const error = password !== repassword
+        ? "Las contraseñas no coinciden"
+        : usuarios.some(u => u.email === email) ? "Ya existe una cuenta con ese email" : null;
 
+      if (error) {
+        return res.status(409).render("auth/register", {
+          view: { title: "Register | Funkoshop" },
+          nombre_usuario: "",
+          error
+        });
+      }
+
+      const nuevoUsuario = {
+        nombre: name,
+        apellido: lastname,
+        usuario: email,
+        email,
+        contrasena: await bcrypt.hash(password, 10),
+        tipo: 'usuario_normal',
       };
       usuarios.push(nuevoUsuario);
       fs.writeFileSync('./src/data/usuarios.json', JSON.stringify(usuarios, null, 2), 'utf8');
-      //res.send('Usuario registrado con éxito');
-      res.redirect('/'),
-      console.log("registrado correctamente")
+      res.redirect('/auth/login');
     },
     
     logout: (req, res) => {

@@ -4,6 +4,7 @@
       <h2 class="register__title">CREA TU CUENTA</h2>
       <p class="register__subtitle">Completa el formulario para ser parte del mundo de los Funkos</p>
   </div>
+  <% if (locals.error) { %><p class="form__error" style="color:#c00;text-align:center;font-weight:bold;"><%= error %></p><% } %>
   <form class="register__form" action="register" method="POST" enctype="application/x-www-form-urlencoded">
       <div class="form__box--grid">
           <label class="form__label" for="name">Nombre:</label>

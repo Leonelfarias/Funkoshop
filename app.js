@@ -25,6 +25,8 @@ app.use(session({
 // middleware to make 'user' available to all templates
 app.use(function(req, res, next) {
     res.locals.user = req.session.user;
+    res.locals.isLogged = Boolean(req.session.user);
+    res.locals.isAdmin = req.session.user?.tipo === 'usuario_admin';
     next();
   })
 

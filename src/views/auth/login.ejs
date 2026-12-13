@@ -1,6 +1,7 @@
 <%- include('../partials/header') %>
 <main id="login" class="container">
   <h2 class="login__title">INGRESAR A MI CUENTA</h2>
+  <% if (locals.error) { %><p class="form__error" style="color:#c00;text-align:center;font-weight:bold;"><%= error %></p><% } %>
   <form class="login__form form" action="login" method="post">
       <div class="form__box--grid">
           <label class="form__label" for="email">Email:</label>
